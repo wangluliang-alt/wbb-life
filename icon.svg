@@ -1,25 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><clipPath id="r"><rect width="512" height="512" rx="104"/></clipPath></defs>
-<g clip-path="url(#r)">
-<rect width="512" height="512" fill="#fff9f0"/>
-<path d="M0 0H252Q237 79 149 81Q64 86 0 159Z" fill="#ffc8ce"/>
-<path d="M364 -10Q407 0 453 27Q514 68 521 163Q499 207 460 181Q418 151 407 107Q387 67 367 50Q341 27 364 -10Z" fill="#d8e8cd"/>
-<path d="M-12 297Q45 252 78 310Q117 376 161 397Q226 432 237 515H-12Z" fill="#ffe49e"/>
-<path d="M253 512Q287 461 343 478Q372 487 386 512Z" fill="#c6dda9"/>
-<g fill="#285847" font-family="Trebuchet MS,Comic Sans MS,Arial Rounded MT Bold,sans-serif" font-style="italic" font-weight="900" letter-spacing="-9">
-<text x="65" y="248" font-size="133" transform="rotate(-8 65 248)">WBB</text>
-<text x="116" y="383" font-size="124" transform="rotate(-8 116 383)">Life</text>
+<defs><clipPath id="clip"><rect width="512" height="512" rx="104"/></clipPath></defs>
+<g clip-path="url(#clip)">
+<rect width="512" height="512" fill="#008b55"/>
+<g fill="#f2a7d3" stroke="#fff7dc" stroke-width="13" stroke-linejoin="round">
+<path d="M335 120 C290 88 244 19 269 -33 C302 -98 374 -32 398 52 C435 -22 506 -27 542 24 C583 90 521 156 451 163 C520 207 532 281 477 316 C422 350 361 285 341 226 C312 306 233 333 194 285 C147 226 224 158 335 120Z"/>
+<path d="M101 361 C57 326 -20 283 -58 334 C-104 393 -24 447 50 440 C-14 497 19 575 81 584 C139 591 159 535 168 490 C225 552 301 550 325 490 C351 424 283 389 196 404 C249 346 240 283 181 273 C125 263 96 311 101 361Z"/>
 </g>
-<path d="M375 250Q361 232 351 248Q341 265 373 289Q403 259 390 247Q382 239 375 250Z" fill="#f27d94"/>
-<path d="M425 411Q415 446 402 512" stroke="#548251" stroke-width="9" fill="none" stroke-linecap="round"/>
-<path d="M431 464Q395 427 358 430Q366 467 427 483Z" fill="#86b86a"/>
-<path d="M420 485Q450 448 492 443Q482 481 422 501Z" fill="#73a35e"/>
-<g fill="#f47c93">
-<ellipse cx="423" cy="343" rx="27" ry="55" transform="rotate(-7 423 343)"/>
-<ellipse cx="423" cy="343" rx="27" ry="55" transform="rotate(65 423 343)"/>
-<ellipse cx="423" cy="343" rx="27" ry="55" transform="rotate(137 423 343)"/>
-<ellipse cx="423" cy="343" rx="27" ry="55" transform="rotate(209 423 343)"/>
-<ellipse cx="423" cy="343" rx="27" ry="55" transform="rotate(281 423 343)"/>
-</g>
-<circle cx="423" cy="343" r="23" fill="#ffce45"/>
+<path d="M342 111 C374 83 408 95 418 133 C429 168 389 178 350 171 C319 166 314 135 342 111Z" fill="#a6aa00"/>
+<path d="M96 390 C119 365 153 369 171 400 C189 430 164 464 129 467 C97 471 72 416 96 390Z" fill="#a6aa00"/>
 </g></svg>
