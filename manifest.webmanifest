@@ -9,10 +9,10 @@
   "theme_color": "#faf6ee",
   "icons": [
     {
-      "src": "./flower-original-icon.png",
-      "sizes": "256x256",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "./flower-final.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
     }
   ]
 }
