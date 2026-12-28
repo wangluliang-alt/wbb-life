@@ -394,7 +394,22 @@ function thingsHistoryApply(state){
 }
 function thingsUndo(){if(thingsHistoryPos<1)return;thingsHistoryApply(thingsHistory[--thingsHistoryPos])}
 function thingsRedo(){if(thingsHistoryPos>=thingsHistory.length-1)return;thingsHistoryApply(thingsHistory[++thingsHistoryPos])}
-function thingsCheckboxChanged(event){const el=event.target;if(el?.matches('input[type="checkbox"]')){if(el.checked)el.setAttribute('checked','');else el.removeAttribute('checked');thingsEditHtml(document.getElementById('things-rich-editor').innerHTML)}}
+function thingsCheckboxChanged(event){
+ const el=event.target,editor=document.getElementById('things-rich-editor');if(!el?.matches('input[type="checkbox"]')||!editor)return;
+ if(el.checked)el.setAttribute('checked','');else el.removeAttribute('checked');
+ const row=el.parentElement;
+ const isRow=n=>n&&n.matches('div,p,li')&&n.querySelectorAll('input[type="checkbox"]').length===1&&n.querySelector(':scope > input[type="checkbox"]');
+ if(row!==editor&&isRow(row)){
+  let first=row,last=row;
+  while(isRow(first.previousElementSibling))first=first.previousElementSibling;
+  while(isRow(last.nextElementSibling))last=last.nextElementSibling;
+  const rows=[];for(let n=first;n;n=n.nextElementSibling){rows.push(n);if(n===last)break;}
+  const boundary=last.nextSibling,parent=row.parentNode;
+  const sorted=rows.filter(n=>!n.querySelector('input').checked).concat(rows.filter(n=>n.querySelector('input').checked));
+  if(sorted.some((n,i)=>n!==rows[i])){for(const n of sorted)parent.insertBefore(n,boundary);}
+ }
+ thingsEditHtml(editor.innerHTML);
+}
 function thingsEditHtml(html){const d=thingsFindDoc();if(!d)return;d.html=thingsSafeHtml(html);d.updatedAt=Date.now();save();thingsHistoryRecord()}
 function thingsFormat(command,value){const e=document.getElementById('things-rich-editor');if(!e)return;e.focus();document.execCommand(command,false,value||null);thingsEditHtml(e.innerHTML)}
 function thingsChecklistEnter(event){
@@ -833,7 +848,7 @@ function notesSwitch(mode){notesMode=mode;render();if(mode==='daily')noteRestore
 function notesMore(){notesOverviewDays+=14;render()}
 function notesOpenDay(d){noteDate=d;notesMode='daily';render();window.scrollTo(0,0);noteRestoreCursor()}
 function notesOverview(){let cutoff=new Date(today()+'T12:00:00');cutoff.setDate(cutoff.getDate()-notesOverviewDays+1);let min=iso(cutoff),days=Object.entries(db.notes||{}).filter(([d,rows])=>d>=min&&d<=today()&&Array.isArray(rows)&&rows.some(x=>(x.text||'').trim())).sort((a,b)=>b[0].localeCompare(a[0]));return '<p class="muted">Recent '+notesOverviewDays+' days · Only days with notes appear.</p><div class="notes-overview-grid">'+(days.length?days.map(([d,rows])=>'<button class="notes-overview-card" onclick="notesOpenDay(\''+d+'\')"><strong>'+new Date(d+'T12:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'})+'</strong><div class="notes-overview-items">'+rows.filter(x=>(x.text||'').trim()).slice(0,4).map(x=>'<div class="notes-overview-item"><span class="notes-overview-mark">'+(x.type==='check'?(x.done?'☑':'☐'):x.type==='bullet'?'•':'')+'</span><span class="'+(x.done?'overview-done':'')+'">'+escapeHtml(x.text)+'</span></div>').join('')+(rows.filter(x=>(x.text||'').trim()).length>4?'<div class="notes-overview-more">+'+(rows.filter(x=>(x.text||'').trim()).length-4)+' more</div>':'')+'</div></button>').join(''):'<p class="muted">No written notes in this period.</p>')+'</div><button class="secondary notes-more" onclick="notesMore()">Load 14 more days</button>'}
-function lifeUpdateControl(){return '<div class="life-update-row"><button id="life-update-button" onclick="lifeCheckUpdate()">Check update</button><small id="life-update-status" role="status">v149</small></div>'}
+function lifeUpdateControl(){return '<div class="life-update-row"><button id="life-update-button" onclick="lifeCheckUpdate()">Check update</button><small id="life-update-status" role="status">v150</small></div>'}
 async function lifeCheckUpdate(){const b=document.getElementById('life-update-button'),status=document.getElementById('life-update-status');if(!navigator.onLine){if(status)status.textContent='Offline · try again';return}if(b)b.disabled=true;if(status)status.textContent='Checking…';try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('./');if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker&&worker.state!=='activated'&&worker.state!=='redundant'){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{worker.removeEventListener('statechange',check);reject(new Error('Update still installing'))},12000);function check(){if(worker.state==='activated'||worker.state==='redundant'){clearTimeout(timer);worker.removeEventListener('statechange',check);worker.state==='activated'?resolve():reject(new Error('Update failed'))}}worker.addEventListener('statechange',check);check()})}}}const u=new URL('./index.html',location.href);u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)}catch(e){if(status)status.textContent='Update not ready · tap again';if(b)b.disabled=false}}
 function dailyNotes(){return dailyNotesContent()}
 function dailyNotesContent(){let daily=dailyNotesDaily(),tab='<div class="notes-view-tabs"><button class="'+(notesMode==='daily'?'selected':'')+'" onclick="notesSwitch(\'daily\')">Daily</button><button class="'+(notesMode==='overview'?'selected':'')+'" onclick="notesSwitch(\'overview\')">Overview</button>'+lifeUpdateControl()+'</div>';if(notesMode==='daily')return daily.replace('<div class="week-card">',tab+'<div class="week-card">');let i=daily.indexOf('<div class="week-card">');return daily.slice(0,i)+tab+notesOverview()}
