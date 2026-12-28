@@ -397,17 +397,28 @@ function thingsRedo(){if(thingsHistoryPos>=thingsHistory.length-1)return;thingsH
 function thingsCheckboxChanged(event){
  const el=event.target,editor=document.getElementById('things-rich-editor');if(!el?.matches('input[type="checkbox"]')||!editor)return;
  if(el.checked)el.setAttribute('checked','');else el.removeAttribute('checked');
- // Normalize legacy BR-separated checklist lines without moving headings.
- for(const parent of [editor,...editor.querySelectorAll('div,p')]){
-  if(!parent.isConnected)continue;
-  const nodes=[...parent.childNodes];let line=[];
-  const flush=()=>{if(line.filter(n=>n.nodeType===1&&n.matches('input[type="checkbox"]')).length===1&&line[0]?.parentNode===parent){const first=line.find(n=>n.nodeType!==3||n.textContent.trim());if(first?.nodeType===1&&first.matches('input[type="checkbox"]')&&(parent===editor||nodes.some(n=>n.nodeName==='BR'))){const wrap=document.createElement('div');parent.insertBefore(wrap,line[0]);for(const n of line)wrap.appendChild(n);}}line=[];};
-  for(const n of nodes){if(n.nodeName==='BR'||(n.nodeType===1&&n.matches('div,p,li,h2,h3,ul,ol,blockquote'))){flush();}else line.push(n);}flush();
+ // Sort checklist slots across nested formatting containers, stopping at ordinary text.
+ const groups=[];let group=[],current=null;
+ const flush=()=>{if(current){group.push(current);current=null;}};
+ const boundary=()=>{flush();if(group.length)groups.push(group);group=[];};
+ function walk(n){
+ if(n.nodeType===3){if(current)current.nodes.push(n);else if(n.textContent.trim())boundary();return;}
+ if(n.nodeType!==1)return;
+ if(n.matches('input[type="checkbox"]')){flush();current={box:n,nodes:[n]};return;}
+ if(n.matches('br')){flush();return;}
+ if(n.matches('h2,h3,blockquote')){boundary();return;}
+ if(n.matches('div,p,li,ul,ol')){flush();for(const c of [...n.childNodes])walk(c);flush();return;}
+ if(current&&!n.querySelector('input,br,div,p,li'))current.nodes.push(n);else for(const c of [...n.childNodes])walk(c);
  }
- const isRow=n=>n&&n.matches('div,p,li')&&n.querySelectorAll('input[type="checkbox"]').length===1&&!n.querySelector('div,p,li,h2,h3,br')&&n.querySelector('input[type="checkbox"]');
- for(const parent of [editor,...editor.querySelectorAll('div,p,ul,ol')]){
-  let group=[];const flush=()=>{if(group.length>1){const boundary=group[group.length-1].nextSibling;const sorted=group.filter(n=>!n.querySelector('input').checked).concat(group.filter(n=>n.querySelector('input').checked));if(sorted.some((n,i)=>n!==group[i]))for(const n of sorted)parent.insertBefore(n,boundary);}group=[];};
-  for(const n of [...parent.childNodes]){if(isRow(n))group.push(n);else if(n.nodeType===3&&!n.textContent.trim())continue;else if(n.nodeName==='BR'&&group.length&&isRow(n.nextElementSibling))continue;else flush();}flush();
+ for(const n of [...editor.childNodes])walk(n);boundary();
+ for(const rows of groups){
+ if(!rows.some(x=>x.box===el))continue;
+ const sorted=rows.filter(x=>!x.box.checked).concat(rows.filter(x=>x.box.checked));
+ if(sorted.every((x,i)=>x===rows[i]))continue;
+ // Move only item contents; retain all original line containers and separators.
+ const slots=rows.map(x=>{const marker=document.createComment('check-slot');x.box.before(marker);return marker;});
+ for(const x of rows)for(const n of x.nodes)n.remove();
+ slots.forEach((m,i)=>{m.replaceWith(...sorted[i].nodes);});
  }
  thingsEditHtml(editor.innerHTML);
 }
@@ -849,7 +860,7 @@ function notesSwitch(mode){notesMode=mode;render();if(mode==='daily')noteRestore
 function notesMore(){notesOverviewDays+=14;render()}
 function notesOpenDay(d){noteDate=d;notesMode='daily';render();window.scrollTo(0,0);noteRestoreCursor()}
 function notesOverview(){let cutoff=new Date(today()+'T12:00:00');cutoff.setDate(cutoff.getDate()-notesOverviewDays+1);let min=iso(cutoff),days=Object.entries(db.notes||{}).filter(([d,rows])=>d>=min&&d<=today()&&Array.isArray(rows)&&rows.some(x=>(x.text||'').trim())).sort((a,b)=>b[0].localeCompare(a[0]));return '<p class="muted">Recent '+notesOverviewDays+' days · Only days with notes appear.</p><div class="notes-overview-grid">'+(days.length?days.map(([d,rows])=>'<button class="notes-overview-card" onclick="notesOpenDay(\''+d+'\')"><strong>'+new Date(d+'T12:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'long',year:'numeric'})+'</strong><div class="notes-overview-items">'+rows.filter(x=>(x.text||'').trim()).slice(0,4).map(x=>'<div class="notes-overview-item"><span class="notes-overview-mark">'+(x.type==='check'?(x.done?'☑':'☐'):x.type==='bullet'?'•':'')+'</span><span class="'+(x.done?'overview-done':'')+'">'+escapeHtml(x.text)+'</span></div>').join('')+(rows.filter(x=>(x.text||'').trim()).length>4?'<div class="notes-overview-more">+'+(rows.filter(x=>(x.text||'').trim()).length-4)+' more</div>':'')+'</div></button>').join(''):'<p class="muted">No written notes in this period.</p>')+'</div><button class="secondary notes-more" onclick="notesMore()">Load 14 more days</button>'}
-function lifeUpdateControl(){return '<div class="life-update-row"><button id="life-update-button" onclick="lifeCheckUpdate()">Check update</button><small id="life-update-status" role="status">v151</small></div>'}
+function lifeUpdateControl(){return '<div class="life-update-row"><button id="life-update-button" onclick="lifeCheckUpdate()">Check update</button><small id="life-update-status" role="status">v152</small></div>'}
 async function lifeCheckUpdate(){const b=document.getElementById('life-update-button'),status=document.getElementById('life-update-status');if(!navigator.onLine){if(status)status.textContent='Offline · try again';return}if(b)b.disabled=true;if(status)status.textContent='Checking…';try{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration('./');if(reg){await reg.update();const worker=reg.installing||reg.waiting;if(worker&&worker.state!=='activated'&&worker.state!=='redundant'){await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{worker.removeEventListener('statechange',check);reject(new Error('Update still installing'))},12000);function check(){if(worker.state==='activated'||worker.state==='redundant'){clearTimeout(timer);worker.removeEventListener('statechange',check);worker.state==='activated'?resolve():reject(new Error('Update failed'))}}worker.addEventListener('statechange',check);check()})}}}const u=new URL('./index.html',location.href);u.searchParams.set('refresh',Date.now().toString());location.replace(u.href)}catch(e){if(status)status.textContent='Update not ready · tap again';if(b)b.disabled=false}}
 function dailyNotes(){return dailyNotesContent()}
 function dailyNotesContent(){let daily=dailyNotesDaily(),tab='<div class="notes-view-tabs"><button class="'+(notesMode==='daily'?'selected':'')+'" onclick="notesSwitch(\'daily\')">Daily</button><button class="'+(notesMode==='overview'?'selected':'')+'" onclick="notesSwitch(\'overview\')">Overview</button>'+lifeUpdateControl()+'</div>';if(notesMode==='daily')return daily.replace('<div class="week-card">',tab+'<div class="week-card">');let i=daily.indexOf('<div class="week-card">');return daily.slice(0,i)+tab+notesOverview()}
